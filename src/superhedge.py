@@ -3,10 +3,10 @@ otherwise (Section 4, before Proposition 4.1; this is BSDE(g, xi) of
 Definition 2.6's SuperMFG).
 
 Custom implementation (paper Section 4, superhedging duality under an
-unspanned/non-traded risk factor; no quantitative library computes minimal
-supersolutions of singular BSDEs). Confirmed via a Context7 library search
-that neither ``arch``, ``statsmodels`` nor any portfolio-optimisation library
-in the allowed list solves this problem.
+unspanned/non-traded risk factor): no quantitative library available in this
+environment (``arch``, ``statsmodels``, ``skfolio``, ``pyportfolioopt``, ...)
+computes minimal supersolutions of singular BSDEs, so this is implemented
+from scratch.
 
 Because g forces U == 0 (any nonzero U has infinite running cost, so a
 minimal supersolution must use U = 0 a.e.), the superhedging condition

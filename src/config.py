@@ -70,7 +70,7 @@ N_STEPS_FULL = 60        # number of time steps on [0, T] for the main runs
 N_PATHS_FULL = 6000      # number of Monte Carlo paths for the main runs
 N_STEPS_RUN = N_STEPS_FULL   # time steps actually used (the full discretisation; every
                               # experiment in this replication completes in well under a
-                              # minute, so no reduction was needed to fit the time budget)
+                              # minute, so the full discretisation is used throughout)
 N_PATHS_RUN = N_PATHS_FULL   # Monte Carlo paths actually used (the full sample size)
 BASIS_DEGREE = 2         # total polynomial degree of the regression basis functions
 RANDOM_SEED = 42         # base random seed for path simulation (not specified in the paper)

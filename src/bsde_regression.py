@@ -1,9 +1,10 @@
 """Regression Monte Carlo solver for the quadratic BSDEs of Section 3.
 
 Custom implementation (paper Eqs. (3.4), (3.28), (4.1), (3.48)): a
-Gobet-Lemor-Warin style backward regression scheme. Confirmed by a library
-search (Context7) that no quantitative library in use here solves coupled
-quadratic BSDEs; this is implemented from scratch.
+Gobet-Lemor-Warin style backward regression scheme. No quantitative library
+available in this environment (``arch``, ``statsmodels``, ``skfolio``,
+``pyportfolioopt``, ...) solves coupled quadratic BSDEs, so this scheme is
+implemented from scratch.
 
 All of these BSDEs share the generic form
 

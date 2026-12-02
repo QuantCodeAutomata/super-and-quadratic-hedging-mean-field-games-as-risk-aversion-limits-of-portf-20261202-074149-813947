@@ -1,5 +1,5 @@
 """exp_5: vanishing risk-aversion limit ExpMFG -> QH-MFG with O(alpha) rate
-(Theorem 2.12, page 9; methodology/implementation notes, page 31).
+(Theorem 2.12, page 9, page 31).
 
 For a decreasing deterministic sequence alpha -> 0, the compensating
 capital process pi_tilde^alpha and strategy adjustment psi_tilde^alpha of

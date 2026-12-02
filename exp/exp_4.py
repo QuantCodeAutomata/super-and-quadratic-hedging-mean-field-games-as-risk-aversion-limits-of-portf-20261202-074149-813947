@@ -4,8 +4,7 @@ For an increasing deterministic sequence alpha_n -> infinity, the
 compensating capital process pi_tilde^alpha_n and optimal strategy
 adjustment psi_tilde^alpha_n of ExpMFG(xi, alpha_n) are shown to converge to
 the mean-field superhedging price process X_tilde^infty and strategy
-theta_tilde^infty of SuperMFG(xi) (page 9; methodology/implementation notes,
-pages 33-34).
+theta_tilde^infty of SuperMFG(xi) (page 9, pages 33-34).
 
 By Lemma 4.9 / Proposition 4.7 (page 34), (pi_tilde^alpha, psi_tilde^alpha) =
 T^{-1}(Y^alpha, Z^alpha) where (Y^alpha, Z^alpha, U^alpha) solves the

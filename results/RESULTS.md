@@ -229,7 +229,7 @@ Figure: `results/exp8_holder_continuity.png`.
 
 ## Not reproduced
 
-Nothing required by the selected experiments was left unimplemented: every
+Nothing required by the eight experiments was left unimplemented: every
 experiment (exp_1-exp_8) produced its expected artefacts and metrics. The
 specific quantitative shortfalls noted above (the `psi`-convergence rate in
 exp_4, the finite-difference rate in exp_6, and the sharp Hölder exponent in

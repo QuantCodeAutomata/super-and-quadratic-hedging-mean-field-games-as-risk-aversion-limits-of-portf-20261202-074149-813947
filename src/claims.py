@@ -23,9 +23,9 @@ def capped_call_payoff(paths: dict, strike: float = config.STRIKE,
     global polynomial regression used by the backward scheme of
     ``src.bsde_regression`` (overshoot/Gibbs-type bias near the kinks that
     compounds backward in time). This logistic collar has the same bounded
-    ("capped call") shape required by the implementation notes while being
-    everywhere differentiable, which the regression basis can track
-    accurately; it is not a value specified by the paper.
+    ("capped call") shape while being everywhere differentiable, which the
+    regression basis can track accurately; it is not a value specified by
+    the paper.
     """
     s_t = paths["S"][-1]
     return cap / (1.0 + np.exp(-(s_t - strike) / smoothing))
