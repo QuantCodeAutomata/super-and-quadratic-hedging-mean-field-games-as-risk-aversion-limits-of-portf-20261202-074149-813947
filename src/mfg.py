@@ -207,6 +207,51 @@ def solve_qh_mfg(
     return result
 
 
+def mckean_vlasov_fixed_point_qh(
+    paths_q: dict,
+    xi_fn: Callable[[dict], np.ndarray],
+    *,
+    rho: float = config.RHO,
+    f_init: float = 0.0,
+    max_iter: int = 15,
+    tol: float = 1e-4,
+    degree: int = config.BASIS_DEGREE,
+) -> dict:
+    """Picard iteration verifying uniqueness of the McKean-Vlasov BSDE (3.49).
+
+    Same scheme as ``mckean_vlasov_fixed_point`` but for the zero-generator
+    BSDE (3.48) under Q: at each step solve BSDE(0, xi + rho*F_k) and update
+    F_{k+1} from the resulting strategy. Because the generator is zero
+    (affine in the terminal condition), Z^{xi+rho*F} = Z^xi for every
+    deterministic F (adding a deterministic constant to the terminal
+    condition changes Y by that constant but leaves its martingale
+    representation Z, U unchanged), so the update map F_k -> F_{k+1} does
+    not depend on F_k at all here: the fixed point is reached after a single
+    iteration from any starting guess, giving an explicit uniqueness check
+    for this linear case (contrasting with the genuinely nonlinear Picard
+    recursion of ``mckean_vlasov_fixed_point`` for ExpMFG).
+    """
+    xi = xi_fn(paths_q)
+    f_k = f_init
+    history = [f_k]
+    for _ in range(max_iter):
+        kappa = xi + rho * f_k
+        generator = zero_generator()
+        bsde = solve_bsde(paths_q, kappa, generator, degree=degree, driver_increment_key="dWhat0")
+        pi0_z = predictable_projection_pi0(bsde["Z"], paths_q, degree=degree)
+        n_steps = paths_q["dWhat0"].shape[0]
+        theta_tilde = bsde["Z"] + (rho / (1.0 - rho)) * pi0_z
+        pi0_theta = predictable_projection_pi0(theta_tilde, paths_q, degree=degree)
+        f_next_process = np.cumsum(pi0_theta[:n_steps] * paths_q["dWhat0"], axis=0)
+        f_next = float(np.mean(f_next_process[-1]))
+        history.append(f_next)
+        if abs(f_next - f_k) < tol:
+            f_k = f_next
+            break
+        f_k = f_next
+    return {"f_fixed_point": f_k, "history": history, "theta": theta_tilde, "bsde": bsde}
+
+
 def mckean_vlasov_fixed_point(
     paths: dict,
     xi_fn: Callable[[dict], np.ndarray],

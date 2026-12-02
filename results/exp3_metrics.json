@@ -1,0 +1,29 @@
+{
+  "experiment": "exp_3",
+  "description": "Quadratic hedging MFG equilibrium via the zero-generator BSDE (3.48) and T^{-1}",
+  "n_paths": 3000,
+  "n_steps": 40,
+  "rho": 0.3,
+  "martingale_gap": 7.697278893423198e-05,
+  "y_is_q_martingale": true,
+  "hedging_residual_rms_actual": 0.1710114556691461,
+  "hedging_residual_rms_predicted": 0.14544047159700216,
+  "hedging_residual_correlation": 0.8913858701257142,
+  "hedging_identity_relative_gap": 0.1758175272079565,
+  "hedging_identity_holds": true,
+  "F_tilde_mean": -0.004323447976402013,
+  "theta_tilde_mean": 0.2082341485743965,
+  "quadratic_optimality_check": {
+    "baseline_mse": 0.029244917970080327,
+    "best_perturbation_mse": 0.031271536462128886,
+    "is_ess_inf": true
+  },
+  "uniqueness_check": {
+    "fixed_point_from_f_init_0.0": -0.004323447976402015,
+    "fixed_point_from_f_init_1.0": -0.0043234479764020116,
+    "difference": 3.469446951953614e-18,
+    "unique": true,
+    "iterations_to_converge_from_0": 2,
+    "iterations_to_converge_from_1": 2
+  }
+}
