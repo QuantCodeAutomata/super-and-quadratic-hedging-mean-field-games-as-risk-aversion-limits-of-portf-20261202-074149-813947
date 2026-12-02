@@ -1,0 +1,25 @@
+{
+  "experiment": "exp_1",
+  "description": "Exponential MFG equilibrium via BSDE (3.28) and the T^{-1} mapping",
+  "n_paths": 3000,
+  "n_steps": 40,
+  "alpha": 2.0,
+  "rho": 0.3,
+  "x0": 0.1,
+  "xi_L_infinity_norm": 0.8319900616221778,
+  "Y_S_infinity_norm": 0.8319900616221778,
+  "proposition_4_1_bound_holds": true,
+  "F_tilde_mean": 0.21944385545250109,
+  "theta_tilde_mean": 0.42530143094919615,
+  "best_response_check": {
+    "baseline_utility": -1.4379833533980673,
+    "best_perturbation_utility": -1.4405132642865441,
+    "is_best_response": true
+  },
+  "uniqueness_check": {
+    "fixed_point_from_f_init_0.0": 0.18361069881675077,
+    "fixed_point_from_f_init_1.0": 0.18361069881675077,
+    "difference": 0.0,
+    "unique": true
+  }
+}
