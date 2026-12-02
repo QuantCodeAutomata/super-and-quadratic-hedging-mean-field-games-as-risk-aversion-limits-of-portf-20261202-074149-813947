@@ -39,7 +39,8 @@ def run(n_paths: int = config.N_PATHS_RUN, n_steps: int = config.N_STEPS_RUN) ->
     alpha = config.ALPHA_BASELINE
     rho = config.RHO
 
-    base = mfg.solve_exp_mfg(paths, claims.baseline_claim, alpha, rho=rho)
+    base_bound = claims.claim_linf_bound("baseline")
+    base = mfg.solve_exp_mfg(paths, claims.baseline_claim, alpha, rho=rho, value_bound=base_bound)
     theta_base = base["theta_tilde"]
 
     scenarios = {
@@ -65,10 +66,14 @@ def run(n_paths: int = config.N_PATHS_RUN, n_steps: int = config.N_STEPS_RUN) ->
         u1_norm = norms.lp_p_dt_norm(gateaux["first_order"]["U1"], dt, 2.0)
         u0_norm = norms.lp_p_dt_norm(gateaux["first_order"]["U0"], dt, 2.0)
 
+        b_linf_for_bound = claims.claim_linf_bound(label)
         errors = []
         for eps in config.EPSILON_SEQUENCE_EXP6:
             perturbed_claim = claims.combine(claims.baseline_claim, b_fn, weight_b=eps)
-            perturbed = mfg.solve_exp_mfg(paths, perturbed_claim, alpha, rho=rho)
+            perturbed_bound = base_bound + abs(eps) * b_linf_for_bound
+            perturbed = mfg.solve_exp_mfg(
+                paths, perturbed_claim, alpha, rho=rho, value_bound=perturbed_bound,
+            )
             finite_diff = (perturbed["theta_tilde"] - theta_base) / eps
             error = norms.lp_p_dt_norm(finite_diff - derivative, dt, 1.0)
             errors.append(error)

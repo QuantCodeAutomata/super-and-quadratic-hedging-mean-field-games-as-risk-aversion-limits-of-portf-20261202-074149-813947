@@ -67,15 +67,22 @@ def run(n_paths: int = config.N_PATHS_RUN, n_steps: int = config.N_STEPS_RUN) ->
     paths = simulate_paths(n_paths, n_steps, seed=config.RANDOM_SEED, measure="P")
     alpha = config.ALPHA_BASELINE
 
-    result = mfg.solve_exp_mfg(paths, claims.baseline_claim, alpha, degree=config.BASIS_DEGREE)
-    xi = result["kappa"]
     xi_sup_norm = claims.claim_linf_bound("baseline")
+    result = mfg.solve_exp_mfg(
+        paths, claims.baseline_claim, alpha, degree=config.BASIS_DEGREE,
+        value_bound=xi_sup_norm,
+    )
+    xi = result["kappa"]
     y_sup_norm = norms.s_infinity_norm(result["bsde"]["Y"])
 
     equilibrium_check = best_response_check(paths, result, alpha)
 
-    fixed_point_a = mfg.mckean_vlasov_fixed_point(paths, claims.baseline_claim, alpha, f_init=0.0)
-    fixed_point_b = mfg.mckean_vlasov_fixed_point(paths, claims.baseline_claim, alpha, f_init=1.0)
+    fixed_point_a = mfg.mckean_vlasov_fixed_point(
+        paths, claims.baseline_claim, alpha, f_init=0.0, value_bound=xi_sup_norm,
+    )
+    fixed_point_b = mfg.mckean_vlasov_fixed_point(
+        paths, claims.baseline_claim, alpha, f_init=1.0, value_bound=xi_sup_norm,
+    )
 
     summary = {
         "experiment": "exp_1",

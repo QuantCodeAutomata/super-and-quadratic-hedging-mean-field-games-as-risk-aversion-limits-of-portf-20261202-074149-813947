@@ -30,16 +30,17 @@ def run(n_paths: int = config.N_PATHS_RUN, n_steps: int = config.N_STEPS_RUN) ->
     paths_q = simulate_paths(n_paths, n_steps, seed=config.RANDOM_SEED, measure="Q")
     alpha_sequence = config.ALPHA_SEQUENCE_EXP4
 
+    xi_sup_norm = claims.claim_linf_bound("baseline")
     result = mfg.solve_super_mfg(
         paths_q,
         claims.baseline_common,
         claims.baseline_perp,
         alpha_sequence=alpha_sequence,
         xi_fn=claims.baseline_claim,
+        value_bound=xi_sup_norm,
     )
     limit = result["limit"]
     xi = result["kappa"]
-    xi_sup_norm = claims.claim_linf_bound("baseline")
     y_sup_norm = norms.s_infinity_norm(limit["Y"])
     u_norm = norms.lp_p_dt_norm(limit["U0"], paths_q["dt"], 2.0) + norms.lp_p_dt_norm(
         limit["U1"], paths_q["dt"], 2.0

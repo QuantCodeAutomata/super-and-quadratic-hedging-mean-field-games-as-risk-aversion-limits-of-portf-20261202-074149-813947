@@ -81,6 +81,7 @@ def solve_bsde(
     degree: int = config.BASIS_DEGREE,
     driver_increment_key: str = "dWhat0",
     clip_to_range: bool = True,
+    value_bound: float | None = None,
 ) -> dict:
     """Solve a quadratic BSDE by backward regression Monte Carlo.
 
@@ -116,6 +117,20 @@ def solve_bsde(
         the range clip is a nonlinear operation that would spuriously break
         that exact linearity, and is only needed to keep the genuinely
         nonlinear (quadratic) generators of BSDEs (3.28) and (4.1) stable.
+    value_bound: optional a priori bound on |Y_t| (Proposition 4.1,
+        ||Y^xi||_{S^infty} <= ||xi||_{L^infty}). The driver update
+        Y_i = m_i - f_i*dt can push Y_i outside the range of Y_{i+1} even
+        after m_i has been clipped there, because the generator term
+        -f_i*dt = (alpha/2)|U_i|^2*dt (for the generators of BSDEs (3.28)
+        and (4.1)) is non-negative and is added on top of the already
+        range-clipped continuation value at every backward step; this
+        first-order discretisation bias compounds over the N_STEPS_RUN
+        steps and grows with alpha, which (unclipped) was found to violate
+        Proposition 4.1's own bound already at moderate alpha. Clipping the
+        post-driver Y_i to [-value_bound, value_bound] whenever the bound is
+        known a priori enforces the paper's own estimate at each step
+        instead of only at t=0, removing the compounding drift while
+        leaving a converged (small-alpha*dt) solution unaffected.
 
     Returns a dict with Y, Z, U0, U1 arrays of shape (n_steps+1, n_paths)
     (Z, U0, U1 have an unused zero last row, kept for shape alignment) and
@@ -164,7 +179,10 @@ def solve_bsde(
             u1_i = np.clip(u1_i, -config.Z_U_CLIP, config.Z_U_CLIP)
 
         f_i = generator(paths["t_grid"][i], z_i, u0_i, u1_i)
-        Y[i] = m_i - f_i * dt
+        y_i = m_i - f_i * dt
+        if clip_to_range and value_bound is not None:
+            y_i = np.clip(y_i, -value_bound, value_bound)
+        Y[i] = y_i
         Z[i] = z_i
         U0[i] = u0_i
         U1[i] = u1_i

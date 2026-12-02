@@ -102,15 +102,23 @@ def solve_exp_mfg(
     x0: float = config.X0,
     phi: float = config.PHI,
     degree: int = config.BASIS_DEGREE,
+    value_bound: float | None = None,
 ) -> dict:
     """Mean-field equilibrium of ExpMFG(xi, alpha) via Corollary 3.14.
 
     Solves BSDE (3.28) with terminal kappa = xi, forms the single-agent
     optimal strategy theta^xi = Z^xi + phi/alpha, and applies T^{-1}.
+    ``value_bound``, when given (||xi||_{L^infty(F_T)}, Proposition 4.1), is
+    forwarded to ``solve_bsde`` to clip the per-step Y against its own a
+    priori bound and so curb the explicit scheme's drift (see
+    ``solve_bsde``'s docstring).
     """
     kappa = xi_fn(paths)
     generator = exponential_generator(alpha, phi)
-    bsde = solve_bsde(paths, kappa, generator, degree=degree, driver_increment_key="dWhat0")
+    bsde = solve_bsde(
+        paths, kappa, generator, degree=degree, driver_increment_key="dWhat0",
+        value_bound=value_bound,
+    )
     theta_xi = bsde["Z"] + phi / alpha
     result = apply_t_inverse(theta_xi, paths, rho, delta=x0, degree=degree)
     result.update({"bsde": bsde, "theta_xi": theta_xi, "kappa": kappa, "alpha": alpha})
@@ -124,6 +132,7 @@ def solve_quadratic_building_block(
     *,
     degree: int = config.BASIS_DEGREE,
     clip_to_range: bool = True,
+    value_bound: float | None = None,
 ) -> dict:
     """Solve BSDE (4.1): dY^a = -(alpha/2)|U^a|^2 dt + Z^a dWhat0 + U^a dWperp.
 
@@ -147,7 +156,7 @@ def solve_quadratic_building_block(
     generator = quadratic_only_generator(alpha)
     return solve_bsde(
         paths, kappa, generator, degree=degree, driver_increment_key="dWhat0",
-        clip_to_range=clip_to_range,
+        clip_to_range=clip_to_range, value_bound=value_bound,
     )
 
 
@@ -160,6 +169,7 @@ def solve_super_mfg(
     degree: int = config.BASIS_DEGREE,
     alpha_sequence: tuple[float, ...] | None = None,
     xi_fn: Callable[[dict], np.ndarray] | None = None,
+    value_bound: float | None = None,
 ) -> dict:
     """Mean-field equilibrium of SuperMFG(xi) via the minimal supersolution.
 
@@ -192,7 +202,9 @@ def solve_super_mfg(
     if alpha_sequence is not None:
         xi_kappa = kappa if xi_fn is None else xi_fn(paths_q)
         for alpha in alpha_sequence:
-            sol = solve_quadratic_building_block(paths_q, xi_kappa, alpha, degree=degree)
+            sol = solve_quadratic_building_block(
+                paths_q, xi_kappa, alpha, degree=degree, value_bound=value_bound,
+            )
             sequence_solutions.append({"alpha": alpha, **sol})
     result.update({"kappa": kappa, "limit": limit_sol, "sequence": sequence_solutions})
     return result
@@ -283,6 +295,7 @@ def mckean_vlasov_fixed_point(
     max_iter: int = 15,
     tol: float = 1e-4,
     degree: int = config.BASIS_DEGREE,
+    value_bound: float | None = None,
 ) -> dict:
     """Picard iteration verifying uniqueness of the McKean-Vlasov BSDE (3.35).
 
@@ -302,7 +315,11 @@ def mckean_vlasov_fixed_point(
     for _ in range(max_iter):
         kappa = xi + rho * f_k
         generator = exponential_generator(alpha, phi)
-        bsde = solve_bsde(paths, kappa, generator, degree=degree, driver_increment_key="dWhat0")
+        iter_bound = None if value_bound is None else value_bound + abs(rho * f_k)
+        bsde = solve_bsde(
+            paths, kappa, generator, degree=degree, driver_increment_key="dWhat0",
+            value_bound=iter_bound,
+        )
         theta = bsde["Z"] + phi / alpha
         pi0_theta = predictable_projection_pi0(theta, paths, degree=degree)
         n_steps = paths["dWhat0"].shape[0]

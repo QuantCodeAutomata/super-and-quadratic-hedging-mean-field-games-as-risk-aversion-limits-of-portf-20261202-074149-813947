@@ -40,6 +40,7 @@ def run(n_paths: int = config.N_PATHS_RUN, n_steps: int = config.N_STEPS_RUN) ->
     """Run the infinite risk-aversion convergence check and save artifacts."""
     paths_q = simulate_paths(n_paths, n_steps, measure="Q")
     dt = paths_q["dt"]
+    xi_sup_norm = claims.claim_linf_bound("baseline")
 
     limit = mfg.solve_super_mfg(
         paths_q,
@@ -48,6 +49,7 @@ def run(n_paths: int = config.N_PATHS_RUN, n_steps: int = config.N_STEPS_RUN) ->
         rho=config.RHO,
         alpha_sequence=config.ALPHA_SEQUENCE_EXP4,
         xi_fn=claims.baseline_claim,
+        value_bound=xi_sup_norm,
     )
     theta_inf = limit["theta_tilde"]
     x_inf = limit["X_tilde"]
