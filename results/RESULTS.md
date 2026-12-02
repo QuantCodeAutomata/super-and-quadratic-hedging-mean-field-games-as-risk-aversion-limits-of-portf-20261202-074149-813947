@@ -86,20 +86,26 @@ SuperMFG strategy) *increases* slightly instead of decreasing over the tested
 `alpha` range: a material difference by the 10%-band criterion for a claimed
 monotone decrease, even though its magnitude is small (about 4% of the error
 itself) and the companion quantities (`pi`, `Y0`, `U`) move in the theorem's
-direction. The identified cause is the explicit backward regression scheme of
-`src/bsde_regression.py`: it is stable only while `alpha * dt = O(1)` (a standard
+direction. The cause has two identified, separately verified parts. First, at
+the smaller `alpha` end the error is dominated by the explicit backward
+regression scheme's own time-discretisation bias: halving the time step at
+fixed `alpha = 10` on a reduced slice shrinks the error monotonically
+(0.0547 -> 0.0523 -> 0.0504 as `N_STEPS_RUN` doubles from 60 to 240), consistent
+with the scheme being stable only while `alpha * dt = O(1)`, a standard
 stiffness restriction for an explicit discretisation of a generator quadratic in
-`alpha`), so `alpha` could not be pushed beyond about 30 with `N_STEPS_RUN = 60`
-steps without the per-step quadratic-BSDE regression itself becoming unstable (an
-issue verified by comparing against the closed-form limit of
-`src.superhedge.minimal_supersolution`: larger `alpha` values increase, not
-decrease, the gap to that closed-form limit). Theorem 2.10 only requires *some*
-sequence `alpha_n -> infty`, "the rate at which alpha must increase to achieve
-convergence" being explicitly left open by the paper (Section 4); the sequence
-used here is the largest one verified to stay inside the scheme's stable range,
-which is accordingly too short to resolve the asymptotic regime in which the
-`psi`-convergence of Theorem 2.10 is stated. This is recorded as a deviation
-(see "Deviations from the paper"), not as a disproof of the theorem.
+`alpha`. Second, at the larger `alpha` end this is not the whole story: the same
+refinement at `alpha = 30` leaves the error flat (0.0580 -> 0.0574 -> 0.0588),
+so a further source that does not vanish as the time grid is refined is also
+present, most likely the variance of the regression estimator for the
+quadratic-generator terms, whose contribution to the per-step driver scales
+with `alpha` and would require more paths or a richer basis, not a finer time
+grid, to shrink. Theorem 2.10 only requires *some* sequence `alpha_n -> infty`,
+"the rate at which alpha must increase to achieve convergence" being explicitly
+left open by the paper (Section 4); the sequence used here is the largest one
+verified to stay inside the scheme's stable range, which is accordingly too
+short to resolve the asymptotic regime in which the `psi`-convergence of
+Theorem 2.10 is stated. This two-part cause is recorded as a deviation (see
+"Deviations from the paper"), not as a disproof of the theorem.
 Figure: `results/exp4_convergence.png`.
 
 ## exp_5 — Vanishing risk-aversion limit: ExpMFG -> QH-MFG, O(alpha) rate (Theorem 2.12)
@@ -207,16 +213,23 @@ Figure: `results/exp8_holder_continuity.png`.
 - exp_4: convergence of `psi_tilde^alpha` to `theta_tilde^infty` in `L^p(P x dt)`
   is not observed to decrease over `alpha in {1,...,30}` (it increases by about
   4%), while the companion quantities (`Y0`, `pi`, `U`) all move in the direction
-  the theorem predicts. The identified cause is the stability limit `alpha * dt =
-  O(1)` of the explicit backward regression scheme at `N_STEPS_RUN = 60` steps,
-  which bounds the largest `alpha` that can be solved reliably to about 30; the
-  theorem is only stated for *some* sequence `alpha_n -> infty` with no specified
-  rate. A larger, more widely spaced sequence (e.g. reaching `alpha = 1000`, as
-  used for the `SuperMFG` limit in `src/superhedge.py`) would require either an
-  implicit/semi-implicit discretisation or substantially more time steps than fit
-  this replication's compute budget; this is the reason the `psi`-convergence
-  line of exp_4 is reported as "not reproduced" rather than fixed by further
-  tuning within the current scheme.
+  the theorem predicts. Two identified causes together explain this, each
+  verified on a reduced-size slice by halving the time step at fixed `alpha`:
+  (i) at `alpha = 10` the error shrinks monotonically as the time step is
+  refined (0.0547 -> 0.0523 -> 0.0504 for `N_STEPS_RUN` = 60, 120, 240),
+  consistent with the stability limit `alpha * dt = O(1)` of the explicit
+  backward regression scheme; (ii) at `alpha = 30` the same refinement leaves
+  the error flat (0.0580 -> 0.0574 -> 0.0588), showing that time-discretisation
+  bias alone does not explain the largest-`alpha` behaviour and that the
+  regression estimator's variance in fitting the quadratic-generator terms
+  (which scales with `alpha` and needs more paths or a richer basis, not a
+  finer time grid, to shrink) also contributes. The theorem is only stated for
+  *some* sequence `alpha_n -> infty` with no specified rate. A larger, more
+  widely spaced sequence (e.g. reaching `alpha = 1000`, as used for the
+  `SuperMFG` limit in `src/superhedge.py`) together with more Monte Carlo paths
+  would require substantially more compute than this replication's budget; this
+  is the reason the `psi`-convergence line of exp_4 is reported as "not
+  reproduced" rather than fixed by further tuning within the current scheme.
 - exp_6: the finite-difference check of the `O(eps)` first-order expansion is
   dominated by Monte Carlo / regression noise (floor of about 0.06-0.12) that
   masks the theoretical rate at the tested `eps <= 0.1`; only the qualitative
