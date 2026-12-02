@@ -1,0 +1,51 @@
+{
+  "experiment": "exp_6",
+  "description": "Gateaux expansion of the exponential MFE strategy (Proposition 5.2)",
+  "n_paths": 6000,
+  "n_steps": 60,
+  "alpha": 2.0,
+  "rho": 0.3,
+  "epsilon_sequence": [
+    0.1,
+    0.05,
+    0.01
+  ],
+  "scenarios": {
+    "replicable": {
+      "U1_L2_Pxdt_norm_of_first_order": 0.035252100723650065,
+      "U0_L2_Pxdt_norm_of_first_order": 0.0390904539890511,
+      "finite_difference_error_L1_Pxdt": [
+        0.06614271396224952,
+        0.06611256990867971,
+        0.06591479651689627
+      ],
+      "error_shrinks_with_epsilon": true,
+      "error_ratio_to_epsilon": [
+        0.6614271396224952,
+        1.3222513981735942,
+        6.591479651689627
+      ],
+      "c_bmo_proxy_of_Qxi_kernel": 0.291305035281349,
+      "B_Linf_bound": 1.0,
+      "convergence_radius_estimate_C_B": 0.21455173248082063
+    },
+    "nonreplicable": {
+      "U1_L2_Pxdt_norm_of_first_order": 0.4292225337849329,
+      "U0_L2_Pxdt_norm_of_first_order": 0.058714103607182086,
+      "finite_difference_error_L1_Pxdt": [
+        0.11380490306007376,
+        0.12059348763708795,
+        0.12180262452972966
+      ],
+      "error_shrinks_with_epsilon": false,
+      "error_ratio_to_epsilon": [
+        1.1380490306007376,
+        2.411869752741759,
+        12.180262452972967
+      ],
+      "c_bmo_proxy_of_Qxi_kernel": 0.291305035281349,
+      "B_Linf_bound": 1.0,
+      "convergence_radius_estimate_C_B": 0.21455173248082063
+    }
+  }
+}

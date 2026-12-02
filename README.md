@@ -28,10 +28,15 @@ equilibrium constructions and limit theorems stated in the paper.
 | exp_8 | Proposition 5.5: 1/2-Hölder continuity of the superhedging MFE strategy | `exp/exp_8.py` |
 
 All experiments share one data-generating process (`data/generate_synthetic.py`),
-one regression-based BSDE solver (`src/bsde_regression.py`), one minimal-supersolution
-solver (`src/superhedge.py`), one predictable-projection operator (`src/projections.py`),
-one T^{-1} / mean-field-equilibrium construction (`src/mfg.py`), and one set of
-norm estimators (`src/norms.py`). Parameters are centralised in `src/config.py`.
+one set of bounded contingent claims (`src/claims.py`), one regression-based
+quadratic-BSDE solver built on a common polynomial basis
+(`src/bsde_regression.py`, `src/regression_basis.py`), one equivalent-martingale
+-measure construction (`src/measure_change.py`), one minimal-supersolution
+solver (`src/superhedge.py`), one predictable-projection operator onto the
+common-noise filtration (`src/projections.py`), one T^{-1} / mean-field
+-equilibrium construction and McKean-Vlasov fixed point (`src/mfg.py`), one set
+of `S^p`/`H^2_BMO` norm estimators (`src/norms.py`), and one results-saving
+helper (`src/reporting.py`). Parameters are centralised in `src/config.py`.
 
 ## Data
 

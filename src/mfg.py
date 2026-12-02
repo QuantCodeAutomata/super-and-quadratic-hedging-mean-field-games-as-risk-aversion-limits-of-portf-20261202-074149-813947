@@ -123,19 +123,32 @@ def solve_quadratic_building_block(
     alpha: float,
     *,
     degree: int = config.BASIS_DEGREE,
+    clip_to_range: bool = True,
 ) -> dict:
     """Solve BSDE (4.1): dY^a = -(alpha/2)|U^a|^2 dt + Z^a dWhat0 + U^a dWperp.
 
-    This is the building block used for the SuperMFG minimal supersolution
-    (large alpha, Proposition 4.3) and for the infinite/vanishing risk
-    aversion limit experiments (exp_4, exp_5), since by construction (see
-    Lemma 4.9 / Proposition 4.7) its (Z, U) components equal those of BSDE
-    (3.28), with Y^xi = Y^a - phi^2 (T-t) / (2 alpha) (see
-    ``bsde_regression.quadratic_only_generator``); only Y needs that
-    explicit deterministic shift.
+    ``paths`` must be simulated under the measure Q, under which What0 is a
+    driftless Q-Brownian motion and (4.1) is solved with no phi-drift term
+    (``bsde_regression.quadratic_only_generator``). This is the building
+    block used for the SuperMFG minimal supersolution (large alpha,
+    Proposition 4.3) and for the infinite/vanishing risk aversion limit
+    experiments (exp_4, exp_5).
+
+    ``clip_to_range`` is passed through to ``solve_bsde``: it must stay
+    ``True`` for the large-alpha regime of exp_2/exp_4, where the
+    regression-overshoot safeguard is needed for stability (see
+    ``solve_bsde``'s docstring), but should be set to ``False`` for the
+    vanishing risk-aversion limit of exp_5, where alpha is small and the
+    comparison target is the un-clipped zero-generator BSDE (3.48)
+    (``solve_qh_mfg`` always uses ``clip_to_range=False``): leaving the clip
+    on for small alpha introduces an alpha-independent regression bias that
+    masks the O(alpha) rate of Proposition 4.6.
     """
     generator = quadratic_only_generator(alpha)
-    return solve_bsde(paths, kappa, generator, degree=degree, driver_increment_key="dWhat0")
+    return solve_bsde(
+        paths, kappa, generator, degree=degree, driver_increment_key="dWhat0",
+        clip_to_range=clip_to_range,
+    )
 
 
 def solve_super_mfg(
@@ -201,7 +214,10 @@ def solve_qh_mfg(
     """
     kappa = xi_fn(paths_q)
     generator = zero_generator()
-    bsde = solve_bsde(paths_q, kappa, generator, degree=degree, driver_increment_key="dWhat0")
+    bsde = solve_bsde(
+        paths_q, kappa, generator, degree=degree, driver_increment_key="dWhat0",
+        clip_to_range=False,
+    )
     result = apply_t_inverse(bsde["Z"], paths_q, rho, y_bar=bsde["Y"], delta=0.0, degree=degree)
     result.update({"bsde": bsde, "kappa": kappa})
     return result
@@ -237,7 +253,10 @@ def mckean_vlasov_fixed_point_qh(
     for _ in range(max_iter):
         kappa = xi + rho * f_k
         generator = zero_generator()
-        bsde = solve_bsde(paths_q, kappa, generator, degree=degree, driver_increment_key="dWhat0")
+        bsde = solve_bsde(
+            paths_q, kappa, generator, degree=degree, driver_increment_key="dWhat0",
+            clip_to_range=False,
+        )
         pi0_z = predictable_projection_pi0(bsde["Z"], paths_q, degree=degree)
         n_steps = paths_q["dWhat0"].shape[0]
         theta_tilde = bsde["Z"] + (rho / (1.0 - rho)) * pi0_z

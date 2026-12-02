@@ -43,24 +43,25 @@ def exponential_generator(alpha: float, phi: float) -> Generator:
 
 
 def quadratic_only_generator(alpha: float) -> Generator:
-    """Generator used to solve BSDE (4.1) by the same P-driftless-W^0 recursion
-    as ``exponential_generator``.
+    """Generator of BSDE (4.1): dY^a = -(alpha/2)|U^a|^2 dt + Z^a dŴ^0 + U^a dWperp.
 
-    BSDE (4.1) is stated in the paper driven by the P-non-driftless process
-    Ŵ^0_t = W^0_t + phi*t: dY^a = -(alpha/2)|U^a|^2 dt + Z^a dŴ^0 + U^a dWperp.
-    The backward regression recursion of ``solve_bsde`` always treats its
-    driving process as a P-martingale (it sets Y_i = E[Y_{i+1}|F_i] -
-    f_i*dt with no drift correction), which only holds for the dW^0-driven
-    representation obtained by substituting dŴ^0 = dW^0 + phi*dt:
-
-        dY^a = (Z^a*phi - (alpha/2)|U^a|^2) dt + Z^a dW^0 + U^a dWperp.
-
-    This generator is exactly ``exponential_generator`` without its
-    deterministic phi^2/(2*alpha) term, so (Z^a, U^a) coincide with (Z^xi,
-    U^xi) of BSDE (3.28) and Y^xi = Y^a - phi^2*(T-t)/(2*alpha).
+    ``solve_bsde`` estimates Z, U0, U1 at each step as the partial
+    derivatives of the fitted continuation value with respect to the
+    (What0, Wperp0, Wperp1) state coordinates, i.e. directly as the
+    martingale-representation coefficients of whichever process ``What0`` is
+    under the measure of the supplied paths (the P-non-driftless Ŵ^0 =
+    W^0 + phi t, or the Q-martingale Ŵ^0 of (3.3)). This estimator is
+    invariant to translating the state by a deterministic function of time,
+    so it recovers exactly the Z^0 coefficient of BSDE (4.1) as stated in
+    the paper, with no additional phi-drift term: unlike BSDE (3.28), which
+    is stated with a genuine Z*phi term because its driving process there is
+    the true Brownian motion W^0 under P, BSDE (4.1) (and BSDE (3.48)) are
+    always solved on paths simulated under Q, where Ŵ^0 is already a
+    driftless martingale.
     """
     def _f(t: float, z: np.ndarray, u0: np.ndarray, u1: np.ndarray) -> np.ndarray:
-        return z * config.PHI - 0.5 * alpha * (u0**2 + u1**2)
+        del t, z
+        return -0.5 * alpha * (u0**2 + u1**2)
     return _f
 
 
@@ -78,6 +79,7 @@ def solve_bsde(
     *,
     degree: int = config.BASIS_DEGREE,
     driver_increment_key: str = "dWhat0",
+    clip_to_range: bool = True,
 ) -> dict:
     """Solve a quadratic BSDE by backward regression Monte Carlo.
 
@@ -104,6 +106,15 @@ def solve_bsde(
     degree: polynomial regression degree.
     driver_increment_key: which W^0-increment array drives Y (``dWhat0`` for
         BSDEs expressed through Ŵ^0 under P or Q).
+    clip_to_range: whether to clamp the fitted continuation value to the
+        empirical range of Y_{i+1} (see below). Must be ``False`` for the
+        zero-generator BSDE (3.48)/(5.4): with a zero generator the backward
+        recursion Y_i = regress(Y_{i+1}, design_i) is, for a fixed design
+        matrix, an exact linear map of the terminal condition, which is what
+        makes the exact linearity of Proposition 5.3 verifiable numerically;
+        the range clip is a nonlinear operation that would spuriously break
+        that exact linearity, and is only needed to keep the genuinely
+        nonlinear (quadratic) generators of BSDEs (3.28) and (4.1) stable.
 
     Returns a dict with Y, Z, U0, U1 arrays of shape (n_steps+1, n_paths)
     (Z, U0, U1 have an unused zero last row, kept for shape alignment) and
@@ -136,7 +147,8 @@ def solve_bsde(
         # itself a conditional-expectation operator and can extrapolate
         # beyond that range; clipping to [min, max] removes this
         # regression-overshoot artefact without altering the generator.
-        m_i = np.clip(m_i, y_next.min(), y_next.max())
+        if clip_to_range:
+            m_i = np.clip(m_i, y_next.min(), y_next.max())
         # A quadratic polynomial's gradient is an unbounded linear function of
         # the state, so a handful of tail paths can produce wildly inflated
         # curvature-driven Z/U estimates that explode once squared by the
@@ -145,9 +157,10 @@ def solve_bsde(
         # condition, so clipping the regression estimate to a generous
         # multiple of that constant removes the extrapolation artefact
         # without biasing the bulk of the (well-estimated, non-extreme) paths.
-        z_i = np.clip(z_i, -config.Z_U_CLIP, config.Z_U_CLIP)
-        u0_i = np.clip(u0_i, -config.Z_U_CLIP, config.Z_U_CLIP)
-        u1_i = np.clip(u1_i, -config.Z_U_CLIP, config.Z_U_CLIP)
+        if clip_to_range:
+            z_i = np.clip(z_i, -config.Z_U_CLIP, config.Z_U_CLIP)
+            u0_i = np.clip(u0_i, -config.Z_U_CLIP, config.Z_U_CLIP)
+            u1_i = np.clip(u1_i, -config.Z_U_CLIP, config.Z_U_CLIP)
 
         f_i = generator(paths["t_grid"][i], z_i, u0_i, u1_i)
         Y[i] = m_i - f_i * dt

@@ -68,8 +68,10 @@ SUPERHEDGING_ALPHA_LARGE = 2000.0  # large alpha approximating the minimal super
 # ---------------------------------------------------------------------------
 N_STEPS_FULL = 60        # number of time steps on [0, T] for the main runs
 N_PATHS_FULL = 6000      # number of Monte Carlo paths for the main runs
-N_STEPS_RUN = 40         # number of time steps actually used (reduced to fit the time budget)
-N_PATHS_RUN = 3000       # number of Monte Carlo paths actually used (reduced to fit the time budget)
+N_STEPS_RUN = N_STEPS_FULL   # time steps actually used (the full discretisation; every
+                              # experiment in this replication completes in well under a
+                              # minute, so no reduction was needed to fit the time budget)
+N_PATHS_RUN = N_PATHS_FULL   # Monte Carlo paths actually used (the full sample size)
 BASIS_DEGREE = 2         # total polynomial degree of the regression basis functions
 RANDOM_SEED = 42         # base random seed for path simulation (not specified in the paper)
 Z_U_CLIP = 5.0           # cap on the regression-estimated Z, U0, U1 integrands, a
